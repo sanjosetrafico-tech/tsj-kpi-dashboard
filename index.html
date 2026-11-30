@@ -2199,6 +2199,7 @@ ${sourceLabel(DATA.sources?.os||d.source)}
 <br>
 Acumulado ${esc(monthLabel())}
 <br>
+<label>Mes del informe <select id="osReportMonth">${osReportMonths().map(m=>`<option value="${m.key}" ${m.key===osReportCurrentMonth()?'selected':''}>${esc(m.label)}</option>`).join('')}</select></label>
 <button type="button" class="report-btn" onclick="exportOSReport()">Exportar PDF</button>
 </div>
 </div>
@@ -5324,23 +5325,25 @@ if(!match)return Number.MAX_SAFE_INTEGER;
 return Number(match[3]||0)*10000+Number(match[2])*100+Number(match[1]);
 }
 
-function buildOSReport(){
+function osReportCurrentMonth(){return `${DATA.period?.year||new Date().getFullYear()}-${String(DATA.period?.month||new Date().getMonth()+1).padStart(2,'0')}`;}
+function osReportRowMonth(row){const match=String(row.fecha||'').trim().match(/^\d{1,2}[\/-](\d{1,2})[\/-](\d{4})$/);return match?`${match[2]}-${match[1].padStart(2,'0')}`:null;}
+function osReportMonths(){const keys=[...new Set(osHistoryRows().map(osReportRowMonth).filter(Boolean))].sort().reverse();return keys.map(key=>{const [year,month]=key.split('-').map(Number);return {key,label:new Date(year,month-1,1).toLocaleDateString('es-AR',{month:'long',year:'numeric'})};});}
+function buildOSReport(monthKey){
 const d=DATA.os||{};
-const summary=d.summary||{};
-const rows=[...(d.rows||[])].sort((a,b)=>osReportDateValue(a.fecha)-osReportDateValue(b.fecha)||String(a.nombre||'').localeCompare(String(b.nombre||''),'es'));
+const rows=osHistoryRows().filter(row=>osReportRowMonth(row)===monthKey).sort((a,b)=>osReportDateValue(a.fecha)-osReportDateValue(b.fecha)||String(a.nombre||'').localeCompare(String(b.nombre||''),'es'));
 const reasons=osReportAggregate(rows,row=>row.motivo);
 const lines=osReportAggregate(rows,row=>dashboardCode(row.linea));
 const drivers=osReportAggregate(rows,row=>{
 const name=dashboardName(row.nombre);
 return row.legajo?`${row.legajo} · ${name||'Sin nombre'}`:(name||'Sin conductor');
 });
-const period=monthLabel();
+const selected=osReportMonths().find(m=>m.key===monthKey),period=selected?.label||monthKey;
 const metrics=[
-['OS del mes',summary.total??rows.length,'Acumulado mensual'],
-['Siniestros',summary.siniestros??0,'Acumulado mensual'],
-['Incumpl. horario',summary.horario??0,'Acumulado mensual'],
-['Incumpl. directivas',summary.directivas??0,'Acumulado mensual'],
-['Vandalismo',summary.vandalismo??0,'Acumulado mensual']
+['OS del mes',rows.length,'Registros del período'],
+['Motivos',reasons.length,'Tipos registrados'],
+['Líneas',lines.filter(x=>x.label!=='Sin especificar').length,'Con registros'],
+['Conductores',drivers.filter(x=>x.label!=='Sin conductor').length,'Con registros'],
+['Con observación',rows.filter(x=>String(x.observacion||'').trim()).length,'Registros detallados']
 ];
 
 const summaryPage=`<section class="os-report-sheet">
@@ -5376,9 +5379,11 @@ function exportOSReport(){
 const root=$('#osReportRoot');
 if(!root)return;
 const previousTitle=document.title;
-root.innerHTML=buildOSReport();
+const monthKey=$('#osReportMonth')?.value;
+if(!monthKey){setStatus(false,'No hay meses de OS disponibles');return;}
+root.innerHTML=buildOSReport(monthKey);
 root.setAttribute('aria-hidden','false');
-document.title=`TSJ_Reporte_OS_${String(monthLabel()).replace(/\s+/g,'_')}`;
+document.title=`TSJ_Reporte_OS_${monthKey}`;
 document.body.classList.add('print-os-report');
 let cleaned=false;
 const cleanup=()=>{
