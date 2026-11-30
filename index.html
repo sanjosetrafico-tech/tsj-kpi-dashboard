@@ -453,7 +453,7 @@ th{background:#faf8f9;color:#645d62;font-size:10px;text-transform:uppercase;lett
 
 @page{size:A4 portrait;margin:8mm}
 @page unitsReport{size:A4 portrait;margin:0}
-@page osReport{size:A4 landscape;margin:7mm}
+@page osReport{size:A4 portrait;margin:8mm}
 @media print{
 body.print-units-report .shell{display:none!important}
 body.print-units-report .units-report-root{display:block!important;width:100%!important;margin:0!important;padding:0!important}
@@ -467,7 +467,7 @@ body.print-os-report .shell{display:none!important}
 body.print-os-report .os-report-root{display:block!important;width:100%!important;margin:0!important;padding:0!important}
 body.print-os-report>#osReportRoot{display:block!important;width:100%!important;margin:0!important;padding:0!important}
 body.print-os-report>.shell{display:none!important}
-body.print-os-report .os-report-root{page:osReport}
+body.print-os-report .os-report-root{page:auto}
 body.print-os-report .os-report-sheet{display:block!important;break-after:auto;page-break-after:auto;min-height:0}
 body.print-os-report .os-report-detail-table thead{display:table-header-group}
 body.print-os-report .os-report-detail-table tr{break-inside:avoid;page-break-inside:avoid}
@@ -475,6 +475,10 @@ body.print-os-report .chart-modal{display:none!important}
 body.print-os-report .os-report-summary-grid,
 body.print-os-report .os-report-box,
 body.print-os-report .os-report-kpi{break-inside:avoid;page-break-inside:avoid}
+body.print-os-report .os-report-summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+body.print-os-report .os-report-bar-row{grid-template-columns:40mm 1fr 8mm;font-size:8pt}
+body.print-os-report .os-report-mini-table th,body.print-os-report .os-report-mini-table td{font-size:8pt;padding:2mm}
+body.print-os-report .os-report-kpi-value{font-size:14pt}
 html:has(body.print-os-report),body.print-os-report{width:auto!important;min-height:0!important}
 
 html,body{
@@ -5359,19 +5363,16 @@ const metrics=[
 const summaryPage=`<section class="os-report-sheet">
 <div class="os-report-header"><div class="os-report-brand"><img class="os-report-logo" src="logo-tsj.png" alt="TSJ"><div class="os-report-company">TRANSPORTE SAN JOSÉ S.A.</div></div><div class="os-report-period">Órdenes de servicio<br>Período: ${esc(period)}</div></div>
 <h1 class="os-report-title">Reporte mensual de órdenes de servicio</h1>
-<p class="os-report-subtitle">Resumen de registros OS, distribución y conductores con mayor cantidad de intervenciones.</p>
+<p class="os-report-subtitle">Resumen ejecutivo de los registros y su distribución durante el mes.</p>
 <div class="os-report-kpis">${metrics.map(metric=>`<div class="os-report-kpi"><div class="os-report-kpi-label">${esc(metric[0])}</div><div class="os-report-kpi-value">${num(metric[1])}</div><div class="os-report-kpi-sub">${esc(metric[2])}</div></div>`).join('')}</div>
 <div class="os-report-summary-grid">
 <div class="os-report-box"><h3>OS por motivo</h3>${osReportBarsHtml(reasons,12)}</div>
-${osReportMiniTableHtml('OS por línea',lines,'Línea',10)}
-${osReportMiniTableHtml('Conductores con registros',drivers,'Conductor',10)}
+${osReportMiniTableHtml('OS por línea',lines,'Línea',15)}
 </div>
 <div class="os-report-note">Total de registros detallados: <strong>${num(rows.length)}</strong>. Documento de uso interno.</div>
 </section>`;
 
-if(!rows.length)return summaryPage;
-
-return summaryPage+`<section class="os-report-sheet"><div class="os-report-detail-title"><h2>Detalle completo de órdenes de servicio</h2><span>${esc(period)}</span></div>${osReportDetailTableHtml(rows)}</section>`;
+return summaryPage;
 }
 
 function exportOSReport(){
