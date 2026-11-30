@@ -467,13 +467,15 @@ body.print-os-report .shell{display:none!important}
 body.print-os-report .os-report-root{display:block!important;width:100%!important;margin:0!important;padding:0!important}
 body.print-os-report>#osReportRoot{display:block!important;width:100%!important;margin:0!important;padding:0!important}
 body.print-os-report>.shell{display:none!important}
-body.print-os-report .os-report-sheet{display:block!important;page:osReport;break-after:page;page-break-after:always;min-height:0}
-body.print-os-report .os-report-sheet:last-child{break-after:auto;page-break-after:auto}
+body.print-os-report .os-report-root{page:osReport}
+body.print-os-report .os-report-sheet{display:block!important;break-after:auto;page-break-after:auto;min-height:0}
+body.print-os-report .os-report-detail-table thead{display:table-header-group}
+body.print-os-report .os-report-detail-table tr{break-inside:avoid;page-break-inside:avoid}
 body.print-os-report .chart-modal{display:none!important}
 body.print-os-report .os-report-summary-grid,
 body.print-os-report .os-report-box,
 body.print-os-report .os-report-kpi{break-inside:avoid;page-break-inside:avoid}
-html:has(body.print-os-report),body.print-os-report{width:297mm;min-height:210mm}
+html:has(body.print-os-report),body.print-os-report{width:auto!important;min-height:0!important}
 
 html,body{
 width:210mm;
@@ -5369,18 +5371,7 @@ ${osReportMiniTableHtml('Conductores con registros',drivers,'Conductor',10)}
 
 if(!rows.length)return summaryPage;
 
-const pageSize=20;
-const detailPages=[];
-for(let start=0;start<rows.length;start+=pageSize){
-const page=detailPages.length+2;
-const chunk=rows.slice(start,start+pageSize);
-detailPages.push(`<section class="os-report-sheet">
-<div class="os-report-header"><div class="os-report-brand"><img class="os-report-logo" src="logo-tsj.png" alt="TSJ"><div class="os-report-company">TRANSPORTE SAN JOSÉ S.A.</div></div><div class="os-report-period">Detalle mensual de OS<br>${esc(period)}</div></div>
-<div class="os-report-detail-title"><h2>Detalle completo de órdenes de servicio</h2><span>Página ${page}</span></div>
-${osReportDetailTableHtml(chunk)}
-</section>`);
-}
-return summaryPage+detailPages.join('');
+return summaryPage+`<section class="os-report-sheet"><div class="os-report-detail-title"><h2>Detalle completo de órdenes de servicio</h2><span>${esc(period)}</span></div>${osReportDetailTableHtml(rows)}</section>`;
 }
 
 function exportOSReport(){
