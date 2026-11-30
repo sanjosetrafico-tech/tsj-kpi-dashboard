@@ -477,6 +477,8 @@ body.print-os-report .os-report-box,
 body.print-os-report .os-report-kpi{break-inside:avoid;page-break-inside:avoid}
 body.print-os-report .os-report-summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
 body.print-os-report .os-report-bar-row{grid-template-columns:40mm 1fr 8mm;font-size:8pt}
+body.print-os-report .os-report-drivers{margin-top:4mm}
+body.print-os-report .os-report-drivers .os-report-bar-row{grid-template-columns:65mm 1fr 8mm}
 body.print-os-report .os-report-mini-table th,body.print-os-report .os-report-mini-table td{font-size:8pt;padding:2mm}
 body.print-os-report .os-report-kpi-value{font-size:14pt}
 html:has(body.print-os-report),body.print-os-report{width:auto!important;min-height:0!important}
@@ -5369,6 +5371,7 @@ const summaryPage=`<section class="os-report-sheet">
 <div class="os-report-box"><h3>OS por motivo</h3>${osReportBarsHtml(reasons,12)}</div>
 ${osReportMiniTableHtml('OS por línea',lines,'Línea',15)}
 </div>
+<div class="os-report-box os-report-drivers"><h3>Conductores con registros</h3>${osReportBarsHtml(drivers,12)}</div>
 <div class="os-report-note">Total de registros detallados: <strong>${num(rows.length)}</strong>. Documento de uso interno.</div>
 </section>`;
 
