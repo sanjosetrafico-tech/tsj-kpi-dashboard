@@ -691,6 +691,7 @@ let ACTIVE_TAB=sanitizeTab(REQUESTED_TAB);
 
 let OS_HISTORY_QUERY='';
 let OS_HISTORY_SELECTED_KEY='';
+let OS_REPORT_MONTH='';
 
 let UNITS_REPORT_MONTH_KEY='';
 const UNITS_REPORT_MONTH_CACHE={};
@@ -2188,8 +2189,13 @@ renderOSHistoryPanel();
 }
 
 function renderOS(){
-const d=DATA.os||{};
-const s=d.summary||{};
+const source=DATA.os||{},months=osReportMonths();
+if(!months.some(m=>m.key===OS_REPORT_MONTH))OS_REPORT_MONTH=months.some(m=>m.key===osReportCurrentMonth())?osReportCurrentMonth():(months[0]?.key||'');
+const selectedRows=osHistoryRows().filter(row=>osReportRowMonth(row)===OS_REPORT_MONTH),current=OS_REPORT_MONTH===osReportCurrentMonth();
+const d=current?source:{...source,rows:selectedRows,reasons:osReportAggregate(selectedRows,r=>r.motivo),lines:osReportAggregate(selectedRows,r=>dashboardCode(r.linea)),topDrivers:osReportAggregate(selectedRows,r=>[r.legajo,dashboardName(r.nombre)].filter(Boolean).join(' '))};
+const count=pattern=>selectedRows.filter(r=>pattern.test(normalizeText(r.motivo))).length;
+const s=current?(source.summary||{}):{total:selectedRows.length,siniestros:count(/SINIESTRO/),horario:count(/HORARIO|ATRASO|ADELANTO/),directivas:count(/DIRECTIV/),vandalismo:count(/VANDALISMO/)};
+const selectedMonth=months.find(m=>m.key===OS_REPORT_MONTH)?.label||monthLabel();
 
 $('#os').innerHTML=`
 <div class="section-head">
@@ -2197,9 +2203,9 @@ $('#os').innerHTML=`
 <div class="source">
 ${sourceLabel(DATA.sources?.os||d.source)}
 <br>
-Acumulado ${esc(monthLabel())}
+Acumulado ${esc(selectedMonth)}
 <br>
-<label>Mes del informe <select id="osReportMonth">${osReportMonths().map(m=>`<option value="${m.key}" ${m.key===osReportCurrentMonth()?'selected':''}>${esc(m.label)}</option>`).join('')}</select></label>
+<label>Mes <select id="osReportMonth" onchange="OS_REPORT_MONTH=this.value;renderOS()">${months.map(m=>`<option value="${m.key}" ${m.key===OS_REPORT_MONTH?'selected':''}>${esc(m.label)}</option>`).join('')}</select></label>
 <button type="button" class="report-btn" onclick="exportOSReport()">Exportar PDF</button>
 </div>
 </div>
