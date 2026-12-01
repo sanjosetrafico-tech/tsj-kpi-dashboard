@@ -702,6 +702,7 @@ let ACTIVE_TAB=sanitizeTab(REQUESTED_TAB);
 let OS_HISTORY_QUERY='';
 let OS_HISTORY_SELECTED_KEY='';
 const KPI_HISTORY_CACHE={};
+const GUARDIA_HISTORY_CACHE={};
 let OS_REPORT_MONTH='';
 
 let UNITS_REPORT_MONTH_KEY='';
@@ -1821,7 +1822,11 @@ return rows.map(row=>`
 }
 
 function renderGuardia(){
-const d=DATA.guardia||{};
+const selected=selectedISO('guardia'),month=selected.slice(0,7),historical=month!==todayISO().slice(0,7);
+if(historical&&!GUARDIA_HISTORY_CACHE[month]){GUARDIA_HISTORY_CACHE[month]={loading:true};$('#guardia').innerHTML='<div class="panel"><div class="empty">Cargando Guardia del mes seleccionado…</div></div>';const [year,monthNumber]=month.split('-');fetch(`${API_URL}?section=guardia&year=${year}&month=${monthNumber}&force=1`).then(r=>r.json()).then(payload=>{if(!payload.ok||!payload.guardia)throw new Error('No se encontró Guardia del mes');GUARDIA_HISTORY_CACHE[month]=payload.guardia;if(ACTIVE_TAB==='guardia'&&selectedISO('guardia').slice(0,7)===month)renderGuardia();}).catch(()=>{GUARDIA_HISTORY_CACHE[month]={error:true};if(ACTIVE_TAB==='guardia'&&selectedISO('guardia').slice(0,7)===month)renderGuardia();});return;}
+if(historical&&GUARDIA_HISTORY_CACHE[month]?.loading)return;
+if(historical&&GUARDIA_HISTORY_CACHE[month]?.error){$('#guardia').innerHTML='<div class="panel"><div class="empty">No se pudo cargar Guardia del mes seleccionado.</div></div>';return;}
+const d=historical?GUARDIA_HISTORY_CACHE[month]:(DATA.guardia||{});
 const key=selectedDDMM('guardia');
 
 const aux=sortByLine(
@@ -1853,7 +1858,7 @@ $('#guardia').innerHTML=`
 <div class="section-head">
 <h2>Guardia</h2>
 <div class="source">
-${sourceLabel(DATA.sources?.guardia||d.source)}
+${sourceLabel(d.source||DATA.sources?.guardia)}
 <br>
 ${esc(selectedLabel('guardia'))}
 </div>
@@ -3695,7 +3700,7 @@ el.parentElement.classList.toggle('hidden',hide);
 
 if(hide)return;
 
-el.min=ACTIVE_TAB==='kpi'?`${new Date(p.year,p.month-2,1).getFullYear()}-${pad2(new Date(p.year,p.month-2,1).getMonth()+1)}-01`:`${p.year}-${pad2(p.month)}-01`;
+el.min=(ACTIVE_TAB==='kpi'||ACTIVE_TAB==='guardia')?`${new Date(p.year,p.month-2,1).getFullYear()}-${pad2(new Date(p.year,p.month-2,1).getMonth()+1)}-01`:`${p.year}-${pad2(p.month)}-01`;
 
 el.max=today;
 
