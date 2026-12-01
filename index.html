@@ -3706,6 +3706,7 @@ function mergePayload(payload){
 if(!payload)return;
 
 if(payload.period){
+const prior=DATA.period;if(prior?.year&&prior?.month&&prior?.day&&`${prior.year}-${prior.month}-${prior.day}`!==`${payload.period.year}-${payload.period.month}-${payload.period.day}`&&DATE_BY_TAB.kpi===kpiDefaultISO())DATE_BY_TAB.kpi='';
 DATA.period=payload.period;
 }
 
