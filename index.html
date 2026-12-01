@@ -701,6 +701,7 @@ let ACTIVE_TAB=sanitizeTab(REQUESTED_TAB);
 
 let OS_HISTORY_QUERY='';
 let OS_HISTORY_SELECTED_KEY='';
+const KPI_HISTORY_CACHE={};
 let OS_REPORT_MONTH='';
 
 let UNITS_REPORT_MONTH_KEY='';
@@ -721,7 +722,7 @@ let ACTIVE_RENDER_FRAME=null;
 let IPK_STATE={line:'TODAS',model:'TODOS',rows:[]};
 const IPK_CLOSED_DECLARATIONS=Object.freeze({'2026-10':{ipk:2.09,km:295089}});
 /* KPI es la fuente declarada para los indicadores consolidados del mes en curso. */
-const IPK_KPI_DECLARATIONS=Object.freeze({'2026-11':{ipk:1.94,daily:{16:2.26}}});
+const IPK_KPI_DECLARATIONS=Object.freeze({});
 const IPK_HOLIDAYS=new Set(['2026-11-09','2026-11-23','2026-12-08','2026-12-25','2027-01-01']);
 const IPK_CURRENT_SOURCE={id:'1FPBc30JCVfTbGd8GEe7QXeNOSqK_rcq1loErH8Q0z1w',name:'IPK POR LINEA NOV'};
 function ipkSeedRows(){return [];}
@@ -946,24 +947,7 @@ Number(p.day)-1,
 12
 );
 
-if(
-yesterday.getFullYear()===Number(p.year)
-&&
-(yesterday.getMonth()+1)===Number(p.month)
-){
 return `${yesterday.getFullYear()}-${pad2(yesterday.getMonth()+1)}-${pad2(yesterday.getDate())}`;
-}
-
-const days=(DATA.kpi?.daily||[])
-.map(x=>{
-const m=String(x.date||'').match(/^(\d{1,2})[\/-](\d{1,2})/);
-return m&&+m[2]===+p.month?+m[1]:0;
-})
-.filter(d=>d>0&&d<=+p.day)
-.sort((a,b)=>b-a);
-
-const d=days[0]||1;
-return `${p.year}-${pad2(p.month)}-${pad2(d)}`;
 }
 function monthLabel(){
 const p=DATA.period||{};
@@ -2430,7 +2414,11 @@ return order.map(key=>map.get(key));
 }
 
 function renderKPI(){
-const d=DATA.kpi||{};
+const iso=selectedISO('kpi'),currentMonth=todayISO().slice(0,7),historical=iso.slice(0,7)!==currentMonth;
+if(historical&&!KPI_HISTORY_CACHE[iso]){KPI_HISTORY_CACHE[iso]={loading:true};$('#kpi').innerHTML='<div class="panel"><div class="empty">Cargando KPI del día seleccionado…</div></div>';const [year,month,day]=iso.split('-');fetch(`${API_URL}?section=kpi&year=${year}&month=${month}&day=${day}&force=1`).then(r=>r.json()).then(payload=>{if(!payload.ok||!payload.kpi)throw new Error('Datos no disponibles');KPI_HISTORY_CACHE[iso]=payload.kpi;if(ACTIVE_TAB==='kpi'&&selectedISO('kpi')===iso)renderKPI();}).catch(()=>{KPI_HISTORY_CACHE[iso]={error:true};if(ACTIVE_TAB==='kpi'&&selectedISO('kpi')===iso)renderKPI();});return;}
+if(historical&&KPI_HISTORY_CACHE[iso]?.loading)return;
+if(historical&&KPI_HISTORY_CACHE[iso]?.error){$('#kpi').innerHTML='<div class="panel"><div class="empty">No se pudo cargar el KPI de la fecha seleccionada.</div></div>';return;}
+const d=historical?KPI_HISTORY_CACHE[iso]:(DATA.kpi||{});
 const key=selectedDDMM('kpi');
 const metas=d.metas||{};
 
@@ -2441,7 +2429,7 @@ $('#kpi').innerHTML=`
 <div class="section-head">
 <h2>KPI</h2>
 <div class="source">
-${sourceLabel(DATA.sources?.kpi||d.source)}
+${sourceLabel(d.source||DATA.sources?.kpi)}
 <br>
 Día seleccionado · ${esc(selectedLabel('kpi'))}
 <br>
@@ -2632,7 +2620,7 @@ $('#kpi').innerHTML=`
 <div class="section-head">
 <h2>KPI</h2>
 <div class="source">
-${sourceLabel(DATA.sources?.kpi||d.source)}
+${sourceLabel(d.source||DATA.sources?.kpi)}
 <br>
 Día anterior · ${esc(selectedLabel('kpi'))}
 <br>
@@ -3707,7 +3695,7 @@ el.parentElement.classList.toggle('hidden',hide);
 
 if(hide)return;
 
-el.min=`${p.year}-${pad2(p.month)}-01`;
+el.min=ACTIVE_TAB==='kpi'?`${new Date(p.year,p.month-2,1).getFullYear()}-${pad2(new Date(p.year,p.month-2,1).getMonth()+1)}-01`:`${p.year}-${pad2(p.month)}-01`;
 
 el.max=today;
 
@@ -5471,7 +5459,8 @@ const lines=[...new Set(rows.map(r=>r.line))].sort((a,b)=>a.localeCompare(b,'es'
 $('#ipk').innerHTML=`<div class="section-head"><h2>IPK ${esc(title)} POR LÍNEA</h2><div class="source">Fuente: ${esc(DATA.sources?.ipk?.name||IPK_CURRENT_SOURCE.name)} · Actualización automática desde Drive<br>Meta: ${ipkFormat(ipkGoal())} IPK</div></div><div class="ipk-toolbar"><label class="ipk-filter">Línea<select onchange="setIpkFilter('line',this.value)"><option value="TODAS">Todas las líneas</option>${lines.map(x=>`<option value="${esc(x)}" ${x===IPK_STATE.line?'selected':''}>${esc(x)}</option>`).join('')}</select></label><label class="ipk-filter">Modelo de servicio<select onchange="setIpkFilter('model',this.value)">${['TODOS','Hábil','Sábado','Domingo/Feriado'].map(x=>`<option value="${x}" ${x===IPK_STATE.model?'selected':''}>${x==='TODOS'?'Todos':x}</option>`).join('')}</select></label><button class="export-btn ipk-export" onclick="exportIPKPDF()">Exportar PDF</button></div><div class="ipk-summary"><div class="ipk-card"><small>IPK general</small><strong>${ipkFormat(totals.km?totals.passengers/totals.km:0)}</strong></div><div class="ipk-card"><small>Pasajeros</small><strong>${num(totals.passengers)}</strong></div><div class="ipk-card"><small>KM recorridos</small><strong>${num(totals.km)}</strong></div></div><section class="ipk-chart"><div class="ipk-chart-head"><h3>IPK general por línea</h3><span class="ipk-trend">${ipkTrend(lineRows)}</span></div>${lineRows.length?ipkColumnChart(lineRows,'key'):'<div class="ipk-empty">Sin datos disponibles.</div>'}</section><section class="ipk-chart"><div class="ipk-chart-head"><h3>Evolución general diaria</h3><span class="ipk-trend">${ipkTrend(dayRows)}</span></div>${dayRows.length?ipkColumnChart(dayRows,'key'):'<div class="ipk-empty">Sin datos disponibles.</div>'}</section><section class="ipk-chart"><div class="ipk-chart-head"><h3>Evolución diaria por línea</h3><span class="ipk-trend">Meta ${ipkFormat(ipkGoal())}</span></div>${IPK_STATE.line==='TODAS'?'<div class="ipk-empty">Elegí una línea para ver su evolución diaria.</div>':ipkColumnChart(dayRows,'key')}</section>`;
 $('#ipk').insertAdjacentHTML('beforeend',`<section class="ipk-chart ipk-history"><div class="ipk-chart-head"><h3>Histórico mensual</h3><span class="ipk-trend">Seleccioná un mes cerrado para ver su resultado final</span></div><label class="ipk-filter">Mes<select onchange="loadIpkHistory(this.value)"><option value="2026-11" ${DATA.period?.month===11?'selected':''}>Noviembre 2026 · mes en curso</option><option value="2026-10" ${DATA.period?.month===10?'selected':''}>Octubre 2026 · cerrado</option></select></label></section>`);
 }
-async function loadIpkHistory(value){const [year,month]=value.split('-');setStatus(false,'Cargando histórico IPK…');const response=await fetch(`${API_URL}?section=ipk&year=${year}&month=${month}&force=1`);const payload=await response.json();if(!payload.ok)throw new Error('No se pudo cargar el mes');DATA.ipk=payload.ipk;DATA.sources={...(DATA.sources||{}),...(payload.sources||{})};DATA.period={year:+year,month:+month,day:payload.period?.day||1};IPK_STATE={line:'TODAS',model:'TODOS',rows:[]};LAST_RENDER.ipk='';renderIPK();setStatus(true,'Histórico IPK cargado');}
+let IPK_PERIOD=null,IPK_REQUESTED_MONTH='';
+async function loadIpkHistory(value){const [year,month]=value.split('-');IPK_REQUESTED_MONTH=value;setStatus(false,'Cargando IPK…');try{const response=await fetch(`${API_URL}?section=ipk&year=${year}&month=${month}&force=1`);const payload=await response.json();if(!payload.ok||!payload.ipk)throw new Error('No se encontró el archivo del mes');if(IPK_REQUESTED_MONTH!==value)return;DATA.ipk=payload.ipk;DATA.sources={...(DATA.sources||{}),...(payload.sources||{})};IPK_PERIOD={year:+year,month:+month,day:1};IPK_STATE={line:'TODAS',model:'TODOS',rows:[]};LAST_RENDER.ipk='';renderIPK();setStatus(true,'Datos IPK disponibles');}catch(err){setStatus(false,'No se pudo cargar IPK: '+err.message);}}
 function setIpkFilter(field,value){IPK_STATE[field]=value;renderIPK();}
 function exportIPKPDF(){const previous=document.title;document.title=`TSJ_IPK_${new Date().toISOString().slice(0,7)}`;window.print();setTimeout(()=>document.title=previous,1200);}
 
@@ -5491,7 +5480,7 @@ const renderIPKBase=renderIPK;
 renderIPK=function(){renderIPKBase();$('#ipk').insertAdjacentHTML('beforeend',`<section class="ipk-chart ipk-history"><div class="ipk-chart-head"><h3>Histórico mensual</h3><span class="ipk-trend">Meses cerrados disponibles</span></div><div class="ipk-history-list"><div class="ipk-history-row"><div><strong>Octubre 2026</strong><small>IPK por línea · mes cerrado · archivo histórico</small></div><div class="ipk-history-actions"><button onclick="loadIpkHistory('2026-10')">Ver</button><button class="pdf" onclick="printIpkHistory('2026-10')">PDF</button></div></div></div></section>`);};
 async function printIpkHistory(value){await loadIpkHistory(value);setTimeout(exportIPKPDF,250);}
 const renderIPKWithHistory=renderIPK;
-renderIPK=function(){renderIPKWithHistory();const heading=$('#ipk .section-head h2');if(heading)heading.remove();const toolbar=$('#ipk .ipk-toolbar');if(toolbar)toolbar.insertAdjacentHTML('afterbegin',`<label class="ipk-filter">Mes<select onchange="loadIpkHistory(this.value)"><option value="2026-11" ${DATA.period?.month===11?'selected':''}>Noviembre 2026</option><option value="2026-10" ${DATA.period?.month===10?'selected':''}>Octubre 2026</option></select></label>`);const key=`${DATA.period?.year}-${String(DATA.period?.month||'').padStart(2,'0')}`,declared=IPK_CLOSED_DECLARATIONS[key];if(!declared)return;const values=$('#ipk').querySelectorAll('.ipk-summary .ipk-card strong');if(values[0])values[0].textContent=ipkFormat(declared.ipk);if(values[2])values[2].textContent=num(declared.km);const source=$('#ipk .source');if(source)source.insertAdjacentHTML('beforeend','<br><strong>Cierre declarado · IPK 2,09 · KM 295.089</strong>');};
+renderIPK=function(){const actualPeriod=DATA.period;if(!actualPeriod?.year||!actualPeriod?.month||!actualPeriod?.day)return;const yesterday=new Date(actualPeriod.year,actualPeriod.month-1,actualPeriod.day-1,12),defaultKey=`${yesterday.getFullYear()}-${pad2(yesterday.getMonth()+1)}`;if(!IPK_PERIOD&&defaultKey!==`${actualPeriod.year}-${pad2(actualPeriod.month)}`){if(IPK_REQUESTED_MONTH!==defaultKey)loadIpkHistory(defaultKey);$('#ipk').innerHTML='<div class="panel"><div class="empty">Cargando IPK del día anterior…</div></div>';return;}const view=IPK_PERIOD||actualPeriod,viewKey=`${view.year}-${pad2(view.month)}`,limit=viewKey===defaultKey?yesterday.getDate():31,original=DATA.ipk;DATA.period=view;DATA.ipk={...(original||{}),rows:(original?.rows||[]).filter(r=>Number(r.day)<=limit)};try{renderIPKWithHistory();const heading=$('#ipk .section-head h2');if(heading)heading.remove();const toolbar=$('#ipk .ipk-toolbar'),keys=[...new Set([defaultKey,viewKey,'2026-11','2026-10'])].sort().reverse();if(toolbar)toolbar.insertAdjacentHTML('afterbegin',`<label class="ipk-filter">Mes<select onchange="loadIpkHistory(this.value)">${keys.map(k=>{const [y,m]=k.split('-').map(Number);return `<option value="${k}" ${k===viewKey?'selected':''}>${esc(new Date(y,m-1,1).toLocaleDateString('es-AR',{month:'long',year:'numeric'}))}</option>`;}).join('')}</select></label>`);const declared=IPK_CLOSED_DECLARATIONS[viewKey];if(declared&&IPK_STATE.line==='TODAS'){const values=$('#ipk').querySelectorAll('.ipk-summary .ipk-card strong');if(values[0])values[0].textContent=ipkFormat(declared.ipk);if(values[2])values[2].textContent=num(declared.km);}}finally{DATA.period=actualPeriod;DATA.ipk=original;}};
 applyProfileUI();
 
 if(ACTIVE_TAB==='recorridos')renderActiveTab();
