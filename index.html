@@ -728,7 +728,8 @@ const IPK_KPI_DECLARATIONS=Object.freeze({});
 const IPK_HOLIDAYS=new Set(['2026-11-09','2026-11-23','2026-12-08','2026-12-25','2027-01-01']);
 const IPK_CURRENT_SOURCE={id:'1FPBc30JCVfTbGd8GEe7QXeNOSqK_rcq1loErH8Q0z1w',name:'IPK POR LINEA NOV'};
 function ipkSeedRows(){return [];}
-function ipkGoal(){const month=Number(DATA.period?.month||new Date().getMonth()+1);return month<=2?1.5:2;}
+function ipkMonthlyGoal(month){return [1,2,7,12].includes(Number(month))?1.5:2;}
+function ipkGoal(){return ipkMonthlyGoal(Number(DATA.period?.month||new Date().getMonth()+1));}
 function ipkFormat(value){return Number(value||0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function ipkAggregate(rows,key){const map=new Map();rows.forEach(r=>{const k=String(r[key]),x=map.get(k)||{key:k,km:0,passengers:0};x.km+=r.km;x.passengers+=r.passengers;map.set(k,x);});return [...map.values()].map(x=>({...x,ipk:x.km?x.passengers/x.km:0}));}
 function ipkTrend(rows){if(rows.length<2)return '→ Sin variación suficiente';return rows.at(-1).ipk>rows[0].ipk?'↗ Tendencia creciente':rows.at(-1).ipk<rows[0].ipk?'↘ Tendencia descendente':'→ Tendencia estable';}
@@ -2473,7 +2474,7 @@ const raw=`1|A|244.72|113;1|B|252.81|48;1|C|212.82|86;1|D|477.73|655;1|E|183.03|
 const period=DATA.period||{year:2026,month:11};
 return raw.split(/[;\n]/).filter(Boolean).map(item=>{const [day,line,km,passengers]=item.split('|');const date=new Date(period.year,period.month-1,Number(day));const week=date.getDay();return{day:Number(day),line,km:Number(km),passengers:Number(passengers),model:week===6?'Sábado':week===0?'Domingo/Feriado':'Hábil'};});
 }
-function ipkGoal(){const month=Number(DATA.period?.month||new Date().getMonth()+1);return month<=2?1.5:2;}
+function ipkGoal(){return ipkMonthlyGoal(Number(DATA.period?.month||new Date().getMonth()+1));}
 function ipkFormat(value){return Number(value||0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function ipkAggregate(rows,key){const map=new Map();rows.forEach(r=>{const k=String(r[key]);const current=map.get(k)||{key:k,km:0,passengers:0};current.km+=r.km;current.passengers+=r.passengers;map.set(k,current);});return [...map.values()].map(x=>({...x,ipk:x.km?x.passengers/x.km:0}));}
 function ipkTrend(rows){if(rows.length<2)return '→ Sin variación suficiente';const a=rows[0].ipk,b=rows[rows.length-1].ipk;return b>a?'↗ Tendencia creciente':b<a?'↘ Tendencia descendente':'→ Tendencia estable';}
@@ -2503,7 +2504,7 @@ function setIpkFilter(field,value){IPK_STATE[field]=value;LAST_RENDER.ipk='';ren
 async function exportIPKPDF(){const source=$('#ipk');if(!window.html2canvas||!window.jspdf){setStatus(false,'No se pudo preparar el PDF');return;}const charts=[...source.querySelectorAll('.ipk-grid .ipk-chart')];const build=group=>{const page=document.createElement('div');page.style.cssText='position:fixed;left:-10000px;top:0;width:1050px;padding:28px;background:#fff;color:#111;z-index:-1;';if(group===0){page.append(source.querySelector('.section-head').cloneNode(true),source.querySelector('.ipk-summary').cloneNode(true));}group===0?charts.slice(0,2).forEach(x=>page.append(x.cloneNode(true))):charts.slice(2,4).forEach(x=>page.append(x.cloneNode(true)));page.querySelectorAll('.ipk-chart').forEach(x=>{x.style.margin='0 0 12px';x.style.minHeight='0';});document.body.appendChild(page);return page;};const pages=[build(0),build(1)],{jsPDF}=window.jspdf,pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});for(let i=0;i<pages.length;i++){const canvas=await window.html2canvas(pages[i],{scale:1.35,backgroundColor:'#ffffff',useCORS:true});pages[i].remove();if(i)pdf.addPage();const w=190,h=Math.min(277,canvas.height*w/canvas.width);pdf.addImage(canvas.toDataURL('image/png'),'PNG',10,10,w,h);}pdf.save(`TSJ_IPK_${String(DATA.period?.year||'')}-${String(DATA.period?.month||'').padStart(2,'0')}.pdf`);}
 
 const status=kpiRowStatus(r);
-const indicators=uniqueMonthlyIndicators(d.indicators||[]);
+const indicators=uniqueMonthlyIndicators(d.indicators||[]).map(item=>normalizeText(item.label||'')==='IPK'?{...item,meta:ipkFormat(ipkMonthlyGoal(Number(iso.slice(5,7))))}:item);
 
 const findIndicator=function(matchers){
 return indicators.find(item=>{
@@ -2603,7 +2604,7 @@ meta:metas.horarioPorton
 label:'IPK',
 display:kpiValue(r.ipk),
 raw:r.ipk,
-meta:metas.ipk
+meta:ipkFormat(ipkMonthlyGoal(Number(iso.slice(5,7))))
 },
 
 {
@@ -2930,8 +2931,7 @@ titularidad:valueOrFallback(accumulated.titularidad,latest.titularidad)
 }
 
 function graphMetaIPK(key){
-if(key==='2026-07')return 1.5;
-return 2;
+return ipkMonthlyGoal(Number(String(key).slice(5,7)));
 }
 
 function graphMetaSiniestros(key){
