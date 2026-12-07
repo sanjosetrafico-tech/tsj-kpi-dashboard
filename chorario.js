@@ -851,32 +851,40 @@ function chHistoryTrendHtml(trend){
   return '<span class="ch-history-trend '+trend.cls+'"><b>'+trend.arrow+'</b><span>'+esc(trend.label)+'</span></span>';
 }
 
+function chHistoryTable(rows){
+  return '<div class="ch-history-table-wrap"><table class="ch-history-table">'+
+    '<thead><tr><th>Fecha</th><th>Cortes</th><th>Último corte</th><th>C. Horario</th><th>Tendencia</th><th>C. Cabecera</th><th>Tendencia</th></tr></thead><tbody>'+
+    rows.map(function(row){
+      return '<tr>'+
+        '<td><button class="ch-history-date" type="button" onclick="chOpenHistoryDate(\''+row.date+'\')" title="Ver todos los cortes y el detalle del día">'+chDateLabel(row.date)+'</button></td>'+
+        '<td>'+row.cuts+'</td><td>'+esc(row.lastTime||'—')+'</td>'+
+        '<td><b class="'+chClass(row.hLast)+'">'+chFmt(row.hLast)+'</b></td>'+
+        '<td>'+chHistoryTrendHtml(row.hTrend)+'</td>'+
+        '<td><b class="'+chClass(row.cLast)+'">'+chFmt(row.cLast)+'</b></td>'+
+        '<td>'+chHistoryTrendHtml(row.cTrend)+'</td></tr>';
+    }).join('')+'</tbody></table></div>';
+}
+
 function chHistoryHtml(){
   const rows=chHistoryRows();
-
-  if(!rows.length){
-    return '<section class="ch-history"><div class="ch-history-head"><div><h3>Histórico diario</h3><span>Evolución del cumplimiento por día</span></div></div><div class="ch-history-empty">Todavía no hay días guardados.</div></section>';
-  }
-
+  const current=chTodayISO().slice(0,7);
+  const thisMonth=rows.filter(function(row){return row.date.slice(0,7)===current;});
+  const groups={};
+  rows.filter(function(row){return row.date.slice(0,7)!==current;}).forEach(function(row){
+    const key=row.date.slice(0,7);
+    (groups[key]||(groups[key]=[])).push(row);
+  });
+  const archives=Object.keys(groups).sort().reverse().map(function(key){
+    const parts=key.split('-').map(Number);
+    const label=new Date(parts[0],parts[1]-1,1).toLocaleDateString('es-AR',{month:'long',year:'numeric'});
+    return '<details style="margin:12px 16px;border:1px solid #e8e3e6;border-radius:12px;overflow:hidden">'+
+      '<summary style="cursor:pointer;padding:14px 16px;font-weight:700;background:#faf8f9">📁 '+esc(label.charAt(0).toUpperCase()+label.slice(1))+' <span style="font-weight:400;color:#777">· '+groups[key].length+' días</span></summary>'+
+      chHistoryTable(groups[key])+'</details>';
+  }).join('');
   return '<section class="ch-history">'+
     '<div class="ch-history-head"><div><h3>Histórico diario</h3><span>Primer corte vs. último corte de cada día</span></div></div>'+
-    '<div class="ch-history-table-wrap"><table class="ch-history-table">'+
-      '<thead><tr><th>Fecha</th><th>Cortes</th><th>Último corte</th><th>C. Horario</th><th>Tendencia</th><th>C. Cabecera</th><th>Tendencia</th></tr></thead>'+
-      '<tbody>'+
-        rows.map(function(row){
-          return '<tr>'+
-            '<td><button class="ch-history-date" type="button" onclick="chOpenHistoryDate(\''+row.date+'\')" title="Ver todos los cortes y el detalle del día">'+chDateLabel(row.date)+'</button></td>'+
-            '<td>'+row.cuts+'</td>'+
-            '<td>'+esc(row.lastTime||'—')+'</td>'+
-            '<td><b class="'+chClass(row.hLast)+'">'+chFmt(row.hLast)+'</b></td>'+
-            '<td>'+chHistoryTrendHtml(row.hTrend)+'</td>'+
-            '<td><b class="'+chClass(row.cLast)+'">'+chFmt(row.cLast)+'</b></td>'+
-            '<td>'+chHistoryTrendHtml(row.cTrend)+'</td>'+
-          '</tr>';
-        }).join('')+
-      '</tbody>'+
-    '</table></div>'+
-  '</section>';
+    (thisMonth.length?chHistoryTable(thisMonth):'<div class="ch-history-empty">No hay días guardados para el mes actual.</div>')+
+    archives+'</section>';
 }
 
 function renderCHorario(){
