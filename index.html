@@ -599,6 +599,7 @@ body.recorridos-view .recorridos-frame{flex:1 1 auto;min-height:0;height:100%;bo
 <button class="tab" data-tab="ipk">IPK</button>
 <button class="tab" data-tab="chorario">C. Horario</button>
 <button class="tab" data-tab="graficos">Gráficos</button>
+<button class="tab" data-tab="estado-vial">Estado Vial</button>
 <button class="tab" data-tab="recorridos">Recorridos</button>
 </nav>
 
@@ -613,6 +614,7 @@ body.recorridos-view .recorridos-frame{flex:1 1 auto;min-height:0;height:100%;bo
 <section id="ipk" class="tab-panel"></section>
 <section id="chorario" class="tab-panel"></section>
 <section id="graficos" class="tab-panel"></section>
+<section id="estado-vial" class="tab-panel"><iframe src="estado-vial/index.html" title="Estado Vial" style="width:100%;height:1700px;border:0"></iframe></section>
 <section id="recorridos" class="tab-panel" aria-label="Recorridos">
 <iframe id="recorridosFrame" class="recorridos-frame" title="Mapas TSJ: líneas y ramales" data-src="https://sanjosetrafico-tech.github.io/tsj-visor-recorridos/?embed=1&v=auto-3"></iframe>
 </section>
@@ -648,7 +650,7 @@ const IS_CONDUCTION_PROFILE=PROFILE==='conduccion';
 const IS_RECORRIDOS_PROFILE=PROFILE==='recorridos';
 const IS_CHORARIO_PROFILE=PROFILE==='chorario';
 
-const ALL_TABS=['resumen','conduccion','plan','salidas','guardia','os','kpi','ipk','chorario','graficos','recorridos'];
+const ALL_TABS=['resumen','conduccion','plan','salidas','guardia','os','kpi','ipk','chorario','graficos','estado-vial','recorridos'];
 
 const ALLOWED_TABS=
 IS_CHORARIO_PROFILE
